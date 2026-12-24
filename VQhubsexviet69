@@ -151,6 +151,7 @@ do
     tbl.Fish = v:MakeTab({Title = "Tab Fishing", Icon = "rbxassetid://127664059821666"})
     tbl.Quests = v:MakeTab({Title = "Tab Quest And Item", Icon = "rbxassetid://13075622619"})
     tbl.SeaEvent = v:MakeTab({Title = "Tab Sea Event", Icon = "waves"})
+    tbl.Christmas = v:MakeTab({Title = "Tab Christmas Event", Icon = "gift"})
     tbl.Race = v:MakeTab({Title = "Tab Mirage And Race", Icon = "rbxassetid://11162889532"})
     tbl.Prehistoric = v:MakeTab({Title = "Tab Volcano Event", Icon = "tent"})
     tbl.Esp = v:MakeTab({Title = "Tab Stats And Esp", Icon = "rbxassetid://7040410130"})
@@ -160,7 +161,6 @@ do
     tbl.Shop = v:MakeTab({Title = "Tab Shopping", Icon = "rbxassetid://6031265976"})
     tbl.Misc = v:MakeTab({Title = "Tab Miscellaneous", Icon = "rbxassetid://10709783577"})
 
-    tbl.Christmas = v:MakeTab({Title = "Tab Christmas Event", Icon = "gift"})
 
     -- Christmas Event 2026 helper tools. These scan live Workspace/leaderstats
     -- objects so the tab does not assume fixed map coordinates or remote names.
