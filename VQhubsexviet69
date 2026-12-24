@@ -17,7 +17,9 @@ do local _={3986712514,3400936295,1616839095,2970247945,8397,1682329625} end
 local VQ_HUB_VERSION = "1.0.0"
 local function vqGetLanguage()
     local ok, env = pcall(function() return getgenv() end)
-    return ok and env and env.VQHubLanguage or "English"
+    local saved = ok and env and env.VQHubLanguage
+    if saved == nil then saved = _G.VQHubLanguage end
+    return saved == "Vietnamese" and "Vietnamese" or "English"
 end
 local VQ_VI = {
     ["Info And Status"]="Thông tin & Trạng thái", ["Farming"]="Cày cuốc",
@@ -375,12 +377,12 @@ do
             if type(a) == "table" then
                 o = clean(a)
             else
-                o = {Name = a, Content = b}
+                o = clean({Name = a, Content = b})
             end
             local para = tab:Paragraph(o)
             if type(para) == "table" then
                 para.SetDesc = function(_, text)
-                    para:Set(text)
+                    para:Set(vqTranslate(text))
                 end
             end
             return para
@@ -1800,6 +1802,7 @@ do
         Callback = function(value)
             local ok, env = pcall(function() return getgenv() end)
             if ok and env then env.VQHubLanguage = value end
+            _G.VQHubLanguage = value
             pcall(function() if v and v.Notify then v:Notify({Title = "VQ Hub", Content = "Language saved. Re-execute script to apply.", Duration = 5}) end end)
         end,
     })
