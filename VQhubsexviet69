@@ -15,6 +15,15 @@ do local _={3986712514,3400936295,1616839095,2970247945,8397,1682329625} end
 -- VQ Hub | Rebranded build based on Zen Hub New.lua.txt
 -- Theme: Pink Anime. Soft sakura pink with deep plum accents.
 local VQ_HUB_VERSION = "1.0.0"
+local function vqGetLanguage()
+    local ok, env = pcall(function() return getgenv() end)
+    return ok and env and env.VQHubLanguage or "English"
+end
+local VQ_VI = { ["Farming"]="Cay cuoc", ["Christmas Event"]="Su kien Giang sinh", ["Setting"]="Cai dat", ["Fishing"]="Cau ca", ["Teleport"]="Dich chuyen", ["Shopping"]="Cua hang", ["Fast Attack"]="Danh nhanh", ["Bring Mobs"]="Gom quai", ["Safe Mode"]="Che do an toan", ["Anti AFK"]="Chong AFK", ["No Clip"]="Xuyen tuong", ["Select Weapon"]="Chon vu khi", ["Select Mob"]="Chon quai", ["Farm Candy (All Seas)"]="Farm Candy (Tat ca Sea)", ["Auto Christmas Deliveries"]="Tu dong giao qua Giang sinh" }
+local function vqTranslate(value)
+    if type(value) ~= "string" or vqGetLanguage() ~= "Vietnamese" then return value end
+    return VQ_VI[value] or value
+end
 local v, tbl
 
 do
@@ -58,6 +67,10 @@ do
         for key, val in pairs(o or {}) do
             n[key] = val
         end
+        n.Name = vqTranslate(n.Name)
+        n.Title = vqTranslate(n.Title)
+        n.Description = vqTranslate(n.Description)
+        n.Content = vqTranslate(n.Content)
         if n.Description == "" then n.Description = nil end
         if n.Desc == "" then n.Desc = nil end
         return n
@@ -90,7 +103,7 @@ do
             if type(title) == "table" then
                 title = title.Name or title.Title
             end
-            return tab:Section({Name = tostring(title or name)})
+            return tab:Section({Name = vqTranslate(tostring(title or name))})
         end
 
         local function add(method, fix)
@@ -136,6 +149,7 @@ do
     function v:MakeTab(o)
         o = o or {}
         local title = tostring(o.Title or o.Name or "Tab"):gsub("^Tab ", "")
+        title = vqTranslate(title)
         return wrapTab(self:Tab({Name = title, Icon = fixIcon(o.Icon)}), title)
     end
     end
@@ -1534,6 +1548,18 @@ do
         end,
     })
 
+    tbl.Settings:AddSection("Language")
+    tbl.Settings:AddDropdown({
+        Name = "Language / Ngon ngu",
+        Description = "Choose English or Vietnamese. Re-execute VQ Hub to apply language to all tabs.",
+        Options = {"English", "Vietnamese"},
+        Default = vqGetLanguage(),
+        Callback = function(value)
+            local ok, env = pcall(function() return getgenv() end)
+            if ok and env then env.VQHubLanguage = value end
+            pcall(function() if v and v.Notify then v:Notify({Title = "VQ Hub", Content = "Language saved. Re-execute script to apply.", Duration = 5}) end end)
+        end,
+    })
     tbl.Settings:AddSection("Settings / Configure")
 
     local v48 = tbl.Settings:AddToggle({
