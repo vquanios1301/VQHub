@@ -255,72 +255,17 @@ do
 
     tbl.Christmas:AddSection("Auto Farm Christmas")
 
-    local autoFarmElfRunning = false
-    local autoFarmElfEnabled = false
-    tbl.Christmas:AddToggle({
-        Name = "Auto Farm [Elf] (All Seas)",
-        Description = "Tự tìm NPC có nhãn [Elf] trong Sea hiện tại và đánh bằng combat hiện có",
-        Default = false,
-        Callback = function(enabled)
-            autoFarmElfEnabled = enabled
-            _G.AutoFarmChristmasElf = enabled
-            if enabled and not autoFarmElfRunning then
-                autoFarmElfRunning = true
-                task.spawn(function()
-                    local Players = game:GetService("Players")
-                    local player = Players.LocalPlayer
-                    while autoFarmElfEnabled do
-                        local ok, err = pcall(function()
-                            local character = player.Character
-                            local root = character and character:FindFirstChild("HumanoidRootPart")
-                            local enemies = workspace:FindFirstChild("Enemies")
-                            local target, nearest = nil, math.huge
-                            if root and enemies then
-                                for _, mob in ipairs(enemies:GetChildren()) do
-                                    if mob:IsA("Model") and (mob.Name:lower():find("[elf]", 1, true) or mob.Name:lower():find("boxed snowman", 1, true) or mob.Name:lower():find("present goon", 1, true) or mob.Name:lower():find("runaway elf", 1, true)) then
-                                        local hum = mob:FindFirstChildOfClass("Humanoid")
-                                        local mobRoot = mob:FindFirstChild("HumanoidRootPart") or mob:FindFirstChild("UpperTorso") or mob:FindFirstChild("Torso")
-                                        if hum and hum.Health > 0 and mobRoot then
-                                            local distance = (root.Position - mobRoot.Position).Magnitude
-                                            if distance < nearest then
-                                                nearest = distance
-                                                target = mob
-                                            end
-                                        end
-                                    end
-                                end
-                            end
-                            if target then
-                                local mobRoot = target:FindFirstChild("HumanoidRootPart") or target:FindFirstChild("UpperTorso") or target:FindFirstChild("Torso")
-                                if root and mobRoot then
-                                    root.CFrame = mobRoot.CFrame * CFrame.new(0, 12, 4)
-                                    if type(BringMob) == "function" then
-                                        pcall(BringMob, target)
-                                    end
-                                    local click = (type(getgenv) == "function" and getgenv().ClickM1) or _G.ClickM1
-                                    if type(click) == "function" then
-                                        pcall(click, target, true)
-                                    end
-                                end
-                            end
-                        end)
-                        task.wait(0.25)
-                    end
-                    autoFarmElfRunning = false
-                end)
-            end
-        end,
-    })
-
     local autoGiftFarmEnabled = false
     local autoGiftFarmRunning = false
     tbl.Christmas:AddToggle({
-        Name = "Auto Farm Gift Boxes + NPC",
-        Description = "Tìm hộp quà, đánh hộp bằng vũ khí đang cầm rồi xử lý NPC [Elf] xuất hiện",
+        Name = "Farm Candy (All Seas)",
+        Description = "Tự tìm hộp quà, phá hộp và đánh Boxed Snowman, Present Goon, Runaway Elf / Elf để kiếm Candy",
         Default = false,
         Callback = function(enabled)
             autoGiftFarmEnabled = enabled
             _G.AutoFarmChristmasGiftBoxes = enabled
+            _G.AutoFarmChristmasElf = enabled
+            _G.FarmCandy = enabled
             if enabled and not autoGiftFarmRunning then
                 autoGiftFarmRunning = true
                 task.spawn(function()
