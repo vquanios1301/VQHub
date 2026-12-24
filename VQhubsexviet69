@@ -325,13 +325,19 @@ do
                 or name:find("present box", 1, true)
                 or name:find("christmasgift", 1, true)
                 or name:find("christmas gift", 1, true)
-            if isBoxName and (obj:IsA("Model") or obj:IsA("BasePart")) and not seen[obj] then
+            -- Target only large gift Models; ignore small decorative Parts.
+            if isBoxName and obj:IsA("Model") and not seen[obj] then
                 seen[obj] = true
-                local part = getCandyObjectRoot(obj)
-                if part then
-                    local distance = (root.Position - part.Position).Magnitude
-                    if distance < bestDistance then
-                        best, bestPart, bestDistance = obj, part, distance
+                local ok, size = pcall(function() return obj:GetExtentsSize() end)
+                local largeEnough = ok and size and math.max(size.X, size.Y, size.Z) >= 7
+                    and math.min(size.X, size.Y, size.Z) >= 2
+                if largeEnough then
+                    local part = getCandyObjectRoot(obj)
+                    if part then
+                        local distance = (root.Position - part.Position).Magnitude
+                        if distance < bestDistance then
+                            best, bestPart, bestDistance = obj, part, distance
+                        end
                     end
                 end
             end
