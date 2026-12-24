@@ -253,6 +253,56 @@ do
         end,
     })
 
+    local objectScanStatus = tbl.Christmas:AddParagraph("Object Scanner", "Press Scan Christmas Objects while near a gift box or after its NPC appears.")
+    tbl.Christmas:AddButton({
+        Name = "Scan Christmas Objects",
+        Description = "List names, classes and paths of likely gift boxes / event NPCs",
+        Callback = function()
+            local keywords = {"gift", "present", "box", "christmas", "xmas", "elf", "candy", "stocking", "ornament"}
+            local found, seen = {}, {}
+            local function consider(obj)
+                local name = obj.Name:lower()
+                local matched = false
+                for _, word in ipairs(keywords) do
+                    if name:find(word, 1, true) then
+                        matched = true
+                        break
+                    end
+                end
+                if matched then
+                    local path = obj:GetFullName()
+                    if not seen[path] then
+                        seen[path] = true
+                        table.insert(found, obj.ClassName .. " | " .. path)
+                    end
+                end
+            end
+            for _, obj in ipairs(workspace:GetDescendants()) do
+                consider(obj)
+            end
+            local enemies = workspace:FindFirstChild("Enemies")
+            if enemies then
+                for _, obj in ipairs(enemies:GetDescendants()) do
+                    consider(obj)
+                end
+            end
+            table.sort(found)
+            local lines = {}
+            for i = 1, math.min(#found, 18) do
+                table.insert(lines, found[i])
+            end
+            if #found == 0 then
+                objectScanStatus:SetDesc("No matching objects found. Stand near a gift box / wait for the spawned NPC, then scan again.")
+            else
+                objectScanStatus:SetDesc("Found " .. tostring(#found) .. " matches (showing up to 18): " .. table.concat(lines, " || "))
+            end
+            if setclipboard and #found > 0 then
+                pcall(setclipboard, table.concat(found, "\n"))
+                objectScanStatus:SetDesc(objectScanStatus.Desc or ("Found " .. tostring(#found) .. " objects. Names copied to clipboard."))
+            end
+        end,
+    })
+
     tbl.Christmas:AddSection("Auto Farm Christmas")
 
     local autoFarmElfRunning = false
