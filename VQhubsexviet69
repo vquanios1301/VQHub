@@ -277,7 +277,7 @@ do
                             local target, nearest = nil, math.huge
                             if root and enemies then
                                 for _, mob in ipairs(enemies:GetChildren()) do
-                                    if mob:IsA("Model") and mob.Name:lower():find("[elf]", 1, true) then
+                                    if mob:IsA("Model") and (mob.Name:lower():find("[elf]", 1, true) or mob.Name:lower():find("boxed snowman", 1, true) or mob.Name:lower():find("present goon", 1, true) or mob.Name:lower():find("runaway elf", 1, true)) then
                                         local hum = mob:FindFirstChildOfClass("Humanoid")
                                         local mobRoot = mob:FindFirstChild("HumanoidRootPart") or mob:FindFirstChild("UpperTorso") or mob:FindFirstChild("Torso")
                                         if hum and hum.Health > 0 and mobRoot then
@@ -358,7 +358,7 @@ do
                                     local name = mob.Name:lower()
                                     local hum = mob:IsA("Model") and mob:FindFirstChildOfClass("Humanoid")
                                     local part = getRoot(mob)
-                                    if hum and hum.Health > 0 and part and (name:find("[elf]", 1, true) or name:find("christmas", 1, true) or name:find("present", 1, true)) then
+                                    if hum and hum.Health > 0 and part and (name:find("[elf]", 1, true) or name:find("christmas", 1, true) or name:find("present", 1, true) or name:find("boxed snowman", 1, true) or name:find("present goon", 1, true) or name:find("runaway elf", 1, true)) then
                                         local distance = (root.Position - part.Position).Magnitude
                                         if distance < nearest then elf, nearest = mob, distance end
                                     end
