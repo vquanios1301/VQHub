@@ -23,11 +23,20 @@ do
 
     local LOGO = "rbxassetid://127990779354661"
 
+    -- Compact phone-first Mini Sidebar layout (supported by the bundled AirFlow library).
+    lib:SetTheme("Sakura")
+    lib:SetDensity("Compact")
+
     v = lib:CreateWindow({
         Title = "VQ Hub",
-        Theme = "Pink",
-        AccentColor = Color3.fromRGB(255, 145, 190),
+        Theme = "Sakura",
         Icon = LOGO,
+        Size = UDim2.fromOffset(660, 430),
+        MinSize = Vector2.new(480, 340),
+        SidebarWidth = 142,
+        UIScale = 0.9,
+        AdaptiveSize = true,
+        Density = "Compact",
         Keybind = Enum.KeyCode.LeftControl,
         ConfigurationSaving = {FolderName = "VQHub"},
     })
