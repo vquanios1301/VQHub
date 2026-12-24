@@ -312,6 +312,85 @@ do
         end,
     })
 
+    local autoGiftFarmEnabled = false
+    local autoGiftFarmRunning = false
+    tbl.Christmas:AddToggle({
+        Name = "Auto Farm Gift Boxes + NPC",
+        Description = "Tìm hộp quà, đánh hộp bằng vũ khí đang cầm rồi xử lý NPC [Elf] xuất hiện",
+        Default = false,
+        Callback = function(enabled)
+            autoGiftFarmEnabled = enabled
+            _G.AutoFarmChristmasGiftBoxes = enabled
+            if enabled and not autoGiftFarmRunning then
+                autoGiftFarmRunning = true
+                task.spawn(function()
+                    local Players = game:GetService("Players")
+                    local player = Players.LocalPlayer
+                    local function getRoot(model)
+                        return model and (model:FindFirstChild("HumanoidRootPart") or model:FindFirstChild("UpperTorso") or model:FindFirstChild("Torso") or (model:IsA("BasePart") and model))
+                    end
+                    local function findNearest(predicate)
+                        local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+                        if not root then return nil end
+                        local best, bestDistance = nil, math.huge
+                        for _, obj in ipairs(workspace:GetDescendants()) do
+                            if predicate(obj) then
+                                local part = getRoot(obj)
+                                if part and part:IsA("BasePart") then
+                                    local distance = (root.Position - part.Position).Magnitude
+                                    if distance < bestDistance then
+                                        best, bestDistance = obj, distance
+                                    end
+                                end
+                            end
+                        end
+                        return best
+                    end
+                    while autoGiftFarmEnabled do
+                        pcall(function()
+                            local character = player.Character
+                            local root = character and character:FindFirstChild("HumanoidRootPart")
+                            local enemies = workspace:FindFirstChild("Enemies")
+                            local elf = nil
+                            if enemies and root then
+                                local nearest = math.huge
+                                for _, mob in ipairs(enemies:GetChildren()) do
+                                    local name = mob.Name:lower()
+                                    local hum = mob:IsA("Model") and mob:FindFirstChildOfClass("Humanoid")
+                                    local part = getRoot(mob)
+                                    if hum and hum.Health > 0 and part and (name:find("[elf]", 1, true) or name:find("christmas", 1, true) or name:find("present", 1, true)) then
+                                        local distance = (root.Position - part.Position).Magnitude
+                                        if distance < nearest then elf, nearest = mob, distance end
+                                    end
+                                end
+                            end
+                            if elf and root then
+                                local part = getRoot(elf)
+                                root.CFrame = part.CFrame * CFrame.new(0, 12, 4)
+                                local click = (type(getgenv) == "function" and getgenv().ClickM1) or _G.ClickM1
+                                if type(click) == "function" then pcall(click, elf, true) end
+                            else
+                                local box = findNearest(function(obj)
+                                    local n = obj.Name:lower()
+                                    if not (n:find("giftbox", 1, true) or n:find("gift box", 1, true) or n:find("presentbox", 1, true) or n:find("present box", 1, true)) then return false end
+                                    return obj:IsA("Model") or obj:IsA("BasePart")
+                                end)
+                                local part = getRoot(box)
+                                if box and part and root then
+                                    root.CFrame = part.CFrame * CFrame.new(0, 0, 5)
+                                    local tool = character:FindFirstChildOfClass("Tool")
+                                    if tool then pcall(function() tool:Activate() end) end
+                                end
+                            end
+                        end)
+                        task.wait(0.25)
+                    end
+                    autoGiftFarmRunning = false
+                end)
+            end
+        end,
+    })
+
     tbl.Christmas:AddSection("Event Guide")
     tbl.Christmas:AddParagraph("Earn Candy", "Deliver presents through chimneys on Christmas Island or defeat event enemies / Krampus.")
     tbl.Christmas:AddParagraph("Tree Decorations", "Break gift boxes and defeat the enemies that appear. Collect 10 Christmas Stockings and 30 Christmas Ornaments, then speak to the Tree Elf to open the Krampus portal.")
