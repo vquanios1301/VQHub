@@ -76,6 +76,11 @@ do
         for _, obj in ipairs(gui:GetDescendants()) do
             if obj:IsA("GuiObject") then
                 local n = (obj.Name .. " " .. (obj:IsA("TextButton") or obj:IsA("TextLabel") and obj.Text or "")):lower()
+                if obj:IsA("ImageLabel") or obj:IsA("ImageButton") then
+                    -- Keep the image itself visible and remove the default black image container.
+                    obj.BackgroundTransparency = 1
+                    obj.ImageTransparency = 0
+                end
                 if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
                     obj.TextColor3 = palette.Text
                 end
