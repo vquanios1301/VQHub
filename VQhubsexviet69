@@ -257,80 +257,113 @@ do
 
     local autoGiftFarmEnabled = false
     local autoGiftFarmRunning = false
+    local farmCandyStatus = tbl.Christmas:AddParagraph("Farm Candy Status", "Ready. Farm Candy targets level-eligible NPCs marked [Elf].")
+
+    local function getFarmCandyPlayerLevel(player)
+        local data = player:FindFirstChild("Data")
+        local level = data and data:FindFirstChild("Level")
+        return level and tonumber(level.Value)
+    end
+
+    local function getFarmCandyMobLevel(mob, mobName, humanoid)
+        local attributeLevel = mob:GetAttribute("Level") or (humanoid and humanoid:GetAttribute("Level"))
+        if tonumber(attributeLevel) then return tonumber(attributeLevel) end
+        local nameLevel = mobName:match("%[lv%.?%s*(%d+)%]")
+        return tonumber(nameLevel)
+    end
+
+    local function findNearestCandyElf(player)
+        local character = player.Character
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+        local enemies = workspace:FindFirstChild("Enemies")
+        if not root or not enemies then return nil, 0 end
+
+        local playerLevel = getFarmCandyPlayerLevel(player)
+        local nearest, nearestDistance, count = nil, math.huge, 0
+
+        for _, mob in ipairs(enemies:GetChildren()) do
+            if mob:IsA("Model") then
+                local lowerName = mob.Name:lower()
+                local humanoid = mob:FindFirstChildOfClass("Humanoid")
+                local mobRoot = mob:FindFirstChild("HumanoidRootPart") or mob:FindFirstChild("UpperTorso") or mob:FindFirstChild("Torso")
+
+                if lowerName:find("[elf]", 1, true) and humanoid and humanoid.Health > 0 and mobRoot and mobRoot:IsA("BasePart") then
+                    local mobLevel = getFarmCandyMobLevel(mob, lowerName, humanoid)
+                    local levelAllowed = not playerLevel or not mobLevel or math.abs(playerLevel - mobLevel) <= 100
+
+                    if levelAllowed then
+                        count += 1
+                        local distance = (root.Position - mobRoot.Position).Magnitude
+                        if distance < nearestDistance then
+                            nearest, nearestDistance = mob, distance
+                        end
+                    end
+                end
+            end
+        end
+        return nearest, count
+    end
+
     tbl.Christmas:AddToggle({
         Name = "Farm Candy (All Seas)",
-        Description = "Tự tìm hộp quà, phá hộp và đánh Boxed Snowman, Present Goon, Runaway Elf / Elf để kiếm Candy",
+        Description = "Tìm và đánh NPC có nhãn [Elf], ưu tiên NPC trong phạm vi level nhận Candy",
         Default = false,
         Callback = function(enabled)
             autoGiftFarmEnabled = enabled
             _G.AutoFarmChristmasGiftBoxes = enabled
             _G.AutoFarmChristmasElf = enabled
             _G.FarmCandy = enabled
+
             if enabled and not autoGiftFarmRunning then
                 autoGiftFarmRunning = true
                 task.spawn(function()
                     local Players = game:GetService("Players")
                     local player = Players.LocalPlayer
-                    local function getRoot(model)
-                        return model and (model:FindFirstChild("HumanoidRootPart") or model:FindFirstChild("UpperTorso") or model:FindFirstChild("Torso") or (model:IsA("BasePart") and model))
-                    end
-                    local function findNearest(predicate)
-                        local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-                        if not root then return nil end
-                        local best, bestDistance = nil, math.huge
-                        for _, obj in ipairs(workspace:GetDescendants()) do
-                            if predicate(obj) then
-                                local part = getRoot(obj)
-                                if part and part:IsA("BasePart") then
-                                    local distance = (root.Position - part.Position).Magnitude
-                                    if distance < bestDistance then
-                                        best, bestDistance = obj, distance
-                                    end
-                                end
-                            end
-                        end
-                        return best
-                    end
+                    local lastStatus = ""
+
                     while autoGiftFarmEnabled do
-                        pcall(function()
+                        local ok, err = pcall(function()
                             local character = player.Character
                             local root = character and character:FindFirstChild("HumanoidRootPart")
-                            local enemies = workspace:FindFirstChild("Enemies")
-                            local elf = nil
-                            if enemies and root then
-                                local nearest = math.huge
-                                for _, mob in ipairs(enemies:GetChildren()) do
-                                    local name = mob.Name:lower()
-                                    local hum = mob:IsA("Model") and mob:FindFirstChildOfClass("Humanoid")
-                                    local part = getRoot(mob)
-                                    if hum and hum.Health > 0 and part and (name:find("[elf]", 1, true) or name:find("christmas", 1, true) or name:find("present", 1, true) or name:find("boxed snowman", 1, true) or name:find("present goon", 1, true) or name:find("runaway elf", 1, true)) then
-                                        local distance = (root.Position - part.Position).Magnitude
-                                        if distance < nearest then elf, nearest = mob, distance end
-                                    end
-                                end
-                            end
-                            if elf and root then
-                                local part = getRoot(elf)
-                                root.CFrame = part.CFrame * CFrame.new(0, 12, 4)
-                                local click = (type(getgenv) == "function" and getgenv().ClickM1) or _G.ClickM1
-                                if type(click) == "function" then pcall(click, elf, true) end
+                            if not root then
+                                lastStatus = "Waiting for character..."
                             else
-                                local box = findNearest(function(obj)
-                                    local n = obj.Name:lower()
-                                    if not (n:find("giftbox", 1, true) or n:find("gift box", 1, true) or n:find("presentbox", 1, true) or n:find("present box", 1, true)) then return false end
-                                    return obj:IsA("Model") or obj:IsA("BasePart")
-                                end)
-                                local part = getRoot(box)
-                                if box and part and root then
-                                    root.CFrame = part.CFrame * CFrame.new(0, 0, 5)
-                                    local tool = character:FindFirstChildOfClass("Tool")
-                                    if tool then pcall(function() tool:Activate() end) end
+                                local target, eligibleCount = findNearestCandyElf(player)
+                                if target then
+                                    local mobRoot = target:FindFirstChild("HumanoidRootPart") or target:FindFirstChild("UpperTorso") or target:FindFirstChild("Torso")
+                                    if mobRoot then
+                                        root.CFrame = mobRoot.CFrame * CFrame.new(0, 12, 4)
+                                        local click = (type(getgenv) == "function" and getgenv().ClickM1) or _G.ClickM1
+                                        if type(click) == "function" then
+                                            pcall(click, target)
+                                            lastStatus = "Attacking " .. target.Name .. " | eligible Elf NPCs: " .. tostring(eligibleCount)
+                                        else
+                                            lastStatus = "Found " .. target.Name .. " but ClickM1 is unavailable."
+                                        end
+                                    end
+                                else
+                                    local playerLevel = getFarmCandyPlayerLevel(player)
+                                    local enemies = workspace:FindFirstChild("Enemies")
+                                    if not enemies then
+                                        lastStatus = "workspace.Enemies not found in this server."
+                                    elseif eligibleCount == 0 then
+                                        lastStatus = "No eligible [Elf] NPC nearby/in Enemies. Player level: " .. tostring(playerLevel or "unknown") .. ". Wait for Elf spawn or change island."
+                                    end
                                 end
                             end
                         end)
-                        task.wait(0.25)
+
+                        if not ok then
+                            lastStatus = "Farm Candy error: " .. tostring(err)
+                        end
+                        if lastStatus ~= "" then
+                            pcall(function() farmCandyStatus:SetDesc(lastStatus) end)
+                        end
+                        task.wait(0.35)
                     end
+
                     autoGiftFarmRunning = false
+                    pcall(function() farmCandyStatus:SetDesc("Farm Candy stopped.") end)
                 end)
             end
         end,
