@@ -37,6 +37,72 @@ do
         v:SetToggleButtonIcon(LOGO)
     end)
 
+    
+    -- VQ Hub custom theme API (works independently of the UI library's preset themes).
+    local VQ_THEMES = {
+        Sakura = {
+            Main = Color3.fromRGB(42, 27, 43),
+            Panel = Color3.fromRGB(67, 45, 69),
+            Card = Color3.fromRGB(83, 56, 84),
+            Accent = Color3.fromRGB(255, 145, 190),
+            Accent2 = Color3.fromRGB(201, 167, 255),
+            Text = Color3.fromRGB(255, 242, 250),
+            Muted = Color3.fromRGB(218, 190, 211),
+        },
+        Dark = {
+            Main = Color3.fromRGB(20, 22, 30),
+            Panel = Color3.fromRGB(31, 35, 48),
+            Card = Color3.fromRGB(42, 47, 63),
+            Accent = Color3.fromRGB(90, 170, 255),
+            Accent2 = Color3.fromRGB(120, 125, 255),
+            Text = Color3.fromRGB(245, 247, 255),
+            Muted = Color3.fromRGB(175, 184, 205),
+        },
+    }
+
+    function VQ_SetTheme(themeName)
+        local palette = VQ_THEMES[themeName]
+        if not palette then
+            warn("[VQHub] Unknown theme: " .. tostring(themeName))
+            return false
+        end
+
+        local gui = v.Gui
+        if not gui then
+            warn("[VQHub] GUI root is not exposed by the current library.")
+            return false
+        end
+
+        for _, obj in ipairs(gui:GetDescendants()) do
+            if obj:IsA("GuiObject") then
+                local n = (obj.Name .. " " .. (obj:IsA("TextButton") or obj:IsA("TextLabel") and obj.Text or "")):lower()
+                if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
+                    obj.TextColor3 = palette.Text
+                end
+                if obj:IsA("Frame") or obj:IsA("ScrollingFrame") then
+                    if n:find("sidebar") or n:find("window") or n:find("main") then
+                        obj.BackgroundColor3 = palette.Main
+                    elseif n:find("tab") or n:find("section") or n:find("group") then
+                        obj.BackgroundColor3 = palette.Panel
+                    else
+                        obj.BackgroundColor3 = palette.Card
+                    end
+                elseif obj:IsA("TextButton") then
+                    obj.BackgroundColor3 = palette.Accent
+                    obj.TextColor3 = palette.Main
+                end
+            elseif obj:IsA("UIStroke") then
+                obj.Color = palette.Accent2
+            end
+        end
+        return true
+    end
+
+    -- Apply Sakura after the library has finished building its interface.
+    task.delay(2, function()
+        pcall(function() VQ_SetTheme("Sakura") end)
+    end)
+
     do
     -- Compatibility layer: keeps the old Add* calls working on the new library.
     -- Every old "AddSection" now opens a collapsible sub-category (groupbox) inside its tab.
