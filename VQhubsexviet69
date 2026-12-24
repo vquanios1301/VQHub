@@ -336,6 +336,107 @@ do
         end,
     })
 
+    local autoChristmasDeliveries = false
+    local deliveryLoopRunning = false
+    local deliveryStatus = tbl.Christmas:AddParagraph("Christmas Deliveries", "Ready. Go to North Pole in Sea 1, 2 or 3, then enable Auto Christmas Deliveries.")
+    
+    local function deliveryRoot()
+        local character = game:GetService("Players").LocalPlayer.Character
+        return character and character:FindFirstChild("HumanoidRootPart")
+    end
+    
+    local function promptPosition(prompt)
+        local parent = prompt.Parent
+        if parent and parent:IsA("Attachment") then return parent.WorldPosition end
+        if parent and parent:IsA("BasePart") then return parent.Position end
+        if parent and parent:IsA("Model") then return parent:GetPivot().Position end
+        return nil
+    end
+    
+    local function activateDeliveryPrompt(prompt)
+        if not prompt or not prompt.Enabled then return false end
+        local ok = pcall(function()
+            prompt:InputHoldBegin()
+            task.wait(math.max(prompt.HoldDuration, 0.1) + 0.15)
+            prompt:InputHoldEnd()
+        end)
+        if not ok and typeof(fireproximityprompt) == "function" then
+            ok = pcall(fireproximityprompt, prompt, prompt.HoldDuration + 0.15)
+        end
+        return ok
+    end
+    
+    tbl.Christmas:AddToggle({
+        Name = "Auto Christmas Deliveries",
+        Description = "Tự nhận nhiệm vụ Santa, tìm ống khói, vào nhà và tương tác với cư dân để giao quà",
+        Default = false,
+        Callback = function(enabled)
+            autoChristmasDeliveries = enabled
+            _G.AutoChristmasDeliveries = enabled
+            if enabled and not deliveryLoopRunning then
+                deliveryLoopRunning = true
+                task.spawn(function()
+                    local Players = game:GetService("Players")
+                    local player = Players.LocalPlayer
+                    local lastPrompt = nil
+                    while autoChristmasDeliveries do
+                        local ok, message = pcall(function()
+                            local root = deliveryRoot()
+                            if not root then
+                                deliveryStatus:SetDesc("Waiting for character...")
+                                return
+                            end
+                            local descendants = workspace:GetDescendants()
+                            local santaPrompt, chimneyPart, residentPrompt
+                            local santaDistance, chimneyDistance, residentDistance = math.huge, math.huge, math.huge
+                            for _, obj in ipairs(descendants) do
+                                local lower = obj.Name:lower()
+                                if obj:IsA("ProximityPrompt") and obj.Enabled then
+                                    local pos = promptPosition(obj)
+                                    if pos then
+                                        local distance = (root.Position - pos).Magnitude
+                                        local full = obj:GetFullName():lower()
+                                        if (lower:find("santa", 1, true) or full:find("santa", 1, true)) and distance < santaDistance then
+                                            santaPrompt, santaDistance = obj, distance
+                                        elseif (lower:find("interact", 1, true) or lower:find("resident", 1, true) or full:find("resident", 1, true)) and distance < residentDistance then
+                                            residentPrompt, residentDistance = obj, distance
+                                        end
+                                    end
+                                elseif obj:IsA("BasePart") and (lower:find("chimney", 1, true) or lower:find("fireplace", 1, true)) then
+                                    local distance = (root.Position - obj.Position).Magnitude
+                                    if distance < chimneyDistance then
+                                        chimneyPart, chimneyDistance = obj, distance
+                                    end
+                                end
+                            end
+                            if santaPrompt and santaDistance < 18 and santaPrompt ~= lastPrompt then
+                                activateDeliveryPrompt(santaPrompt)
+                                lastPrompt = santaPrompt
+                                deliveryStatus:SetDesc("Interacted with Santa. Looking for a chimney...")
+                            elseif chimneyPart then
+                                root.CFrame = chimneyPart.CFrame * CFrame.new(0, 4, 0)
+                                deliveryStatus:SetDesc("Moving to chimney: " .. chimneyPart:GetFullName())
+                            elseif residentPrompt and residentDistance < 14 and residentPrompt ~= lastPrompt then
+                                activateDeliveryPrompt(residentPrompt)
+                                lastPrompt = residentPrompt
+                                deliveryStatus:SetDesc("Interacted with house resident. Searching for next delivery...")
+                            else
+                                if lastPrompt and (not lastPrompt.Parent or not lastPrompt.Enabled) then lastPrompt = nil end
+                                deliveryStatus:SetDesc("No known Santa/chimney/resident target found nearby. Stay at North Pole; target names may differ in this server.")
+                            end
+                        end)
+                        if not ok then
+                            deliveryStatus:SetDesc("Delivery scan error: " .. tostring(message))
+                        end
+                        task.wait(1)
+                    end
+                    deliveryLoopRunning = false
+                    deliveryStatus:SetDesc("Auto Christmas Deliveries stopped.")
+                end)
+            end
+        end,
+    })
+
     tbl.Christmas:AddSection("Event Guide")
     tbl.Christmas:AddParagraph("Earn Candy", "Deliver presents through chimneys on Christmas Island or defeat event enemies / Krampus.")
     tbl.Christmas:AddParagraph("Tree Decorations", "Break gift boxes and defeat the enemies that appear. Collect 10 Christmas Stockings and 30 Christmas Ornaments, then speak to the Tree Elf to open the Krampus portal.")
