@@ -26,7 +26,6 @@ do
     -- Compact phone-first Mini Sidebar layout (supported by the bundled AirFlow library).
     lib:SetTheme("Sakura")
     lib:SetDensity("Compact")
-    lib:SetTheme("Sakura")
 
     v = lib:CreateWindow({
         Title = "VQ Hub",
@@ -1279,7 +1278,10 @@ do
         end,
     })
 
-    tbl.Main:AddSection("Update 30 / M  Name = "Fast Attack",
+    tbl.Settings:AddSection("Settings / Configure")
+
+    local v48 = tbl.Settings:AddToggle({
+        Name = "Fast Attack",
         Description = "",
         Default = true,
         Callback = function(seriality)
