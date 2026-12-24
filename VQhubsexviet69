@@ -160,6 +160,106 @@ do
     tbl.Shop = v:MakeTab({Title = "Tab Shopping", Icon = "rbxassetid://6031265976"})
     tbl.Misc = v:MakeTab({Title = "Tab Miscellaneous", Icon = "rbxassetid://10709783577"})
 
+    tbl.Christmas = v:MakeTab({Title = "Tab Christmas Event", Icon = "gift"})
+
+    -- Christmas Event 2026 helper tools. These scan live Workspace/leaderstats
+    -- objects so the tab does not assume fixed map coordinates or remote names.
+    local function findEventObject(patterns)
+        for _, obj in ipairs(workspace:GetDescendants()) do
+            local name = obj.Name:lower()
+            for _, pattern in ipairs(patterns) do
+                if name:find(pattern, 1, true) then
+                    if obj:IsA("Model") or obj:IsA("BasePart") then
+                        return obj
+                    end
+                end
+            end
+        end
+    end
+
+    local function getEventCandy()
+        local player = game:GetService("Players").LocalPlayer
+        local roots = {player:FindFirstChild("leaderstats"), player}
+        for _, root in ipairs(roots) do
+            if root then
+                for _, obj in ipairs(root:GetDescendants()) do
+                    local n = obj.Name:lower()
+                    if n == "candy" or n == "christmascandy" then
+                        local value = obj.Value
+                        return tostring(value)
+                    end
+                end
+            end
+        end
+        return "Not found"
+    end
+
+    local eventStatus = tbl.Christmas:AddParagraph("Christmas Event 2026", "Press Refresh Event Status to scan your current server.")
+    local candyStatus = tbl.Christmas:AddParagraph("Christmas Candy", "Candy: Not scanned")
+    local bossStatus = tbl.Christmas:AddParagraph("Krampus", "Not scanned")
+    local giftStatus = tbl.Christmas:AddParagraph("Gift Boxes", "Not scanned")
+
+    tbl.Christmas:AddButton({
+        Name = "Refresh Event Status",
+        Description = "Scan Candy, Krampus and nearby event objects",
+        Callback = function()
+            local candy = getEventCandy()
+            local boss = findEventObject({"krampus"})
+            local gifts = 0
+            for _, obj in ipairs(workspace:GetDescendants()) do
+                local n = obj.Name:lower()
+                if n:find("giftbox", 1, true) or n:find("presentbox", 1, true) then
+                    gifts += 1
+                end
+            end
+            candyStatus:SetDesc("Candy: " .. candy)
+            bossStatus:SetDesc(boss and ("Found: " .. boss:GetFullName()) or "Krampus not found in Workspace")
+            giftStatus:SetDesc("Gift box objects found: " .. tostring(gifts))
+            eventStatus:SetDesc("Scan complete. Event objects depend on the current Sea/server.")
+        end,
+    })
+
+    tbl.Christmas:AddButton({
+        Name = "Teleport to Christmas Island",
+        Description = "Find North Pole / Christmas Island in the current map",
+        Callback = function()
+            local target = findEventObject({"christmas island", "north pole"})
+            local player = game:GetService("Players").LocalPlayer
+            local character = player.Character
+            local root = character and character:FindFirstChild("HumanoidRootPart")
+            if not target or not root then
+                eventStatus:SetDesc("Christmas Island was not found. Check that the event is active in this Sea.")
+                return
+            end
+            local cf = target:IsA("Model") and target:GetPivot() or target.CFrame
+            root.CFrame = cf + Vector3.new(0, 6, 0)
+            eventStatus:SetDesc("Teleported near " .. target.Name)
+        end,
+    })
+
+    tbl.Christmas:AddButton({
+        Name = "Teleport to Krampus",
+        Description = "Only works when Krampus is present in Workspace",
+        Callback = function()
+            local target = findEventObject({"krampus"})
+            local player = game:GetService("Players").LocalPlayer
+            local character = player.Character
+            local root = character and character:FindFirstChild("HumanoidRootPart")
+            if not target or not root then
+                bossStatus:SetDesc("Krampus not found in this server.")
+                return
+            end
+            local cf = target:IsA("Model") and target:GetPivot() or target.CFrame
+            root.CFrame = cf + Vector3.new(0, 8, 0)
+            bossStatus:SetDesc("Teleported near " .. target.Name)
+        end,
+    })
+
+    tbl.Christmas:AddSection("Event Guide")
+    tbl.Christmas:AddParagraph("Earn Candy", "Deliver presents through chimneys on Christmas Island or defeat event enemies / Krampus.")
+    tbl.Christmas:AddParagraph("Tree Decorations", "Break gift boxes and defeat the enemies that appear. Collect 10 Christmas Stockings and 30 Christmas Ornaments, then speak to the Tree Elf to open the Krampus portal.")
+    tbl.Christmas:AddParagraph("Event Duration", "Reported event window: Dec 24, 2026 to Jan 4, 2027. Event availability may vary by server rollout.")
+
     tbl.Info:AddSection("Status Server")
     local v2 = tbl.Info:AddParagraph("Time Zone", "")
     local v3 = tbl.Info:AddParagraph("Game Time", "")
