@@ -253,6 +253,65 @@ do
         end,
     })
 
+    tbl.Christmas:AddSection("Auto Farm Christmas")
+
+    local autoFarmElfRunning = false
+    local autoFarmElfEnabled = false
+    tbl.Christmas:AddToggle({
+        Name = "Auto Farm [Elf] (All Seas)",
+        Description = "Tự tìm NPC có nhãn [Elf] trong Sea hiện tại và đánh bằng combat hiện có",
+        Default = false,
+        Callback = function(enabled)
+            autoFarmElfEnabled = enabled
+            _G.AutoFarmChristmasElf = enabled
+            if enabled and not autoFarmElfRunning then
+                autoFarmElfRunning = true
+                task.spawn(function()
+                    local Players = game:GetService("Players")
+                    local player = Players.LocalPlayer
+                    while autoFarmElfEnabled do
+                        local ok, err = pcall(function()
+                            local character = player.Character
+                            local root = character and character:FindFirstChild("HumanoidRootPart")
+                            local enemies = workspace:FindFirstChild("Enemies")
+                            local target, nearest = nil, math.huge
+                            if root and enemies then
+                                for _, mob in ipairs(enemies:GetChildren()) do
+                                    if mob:IsA("Model") and mob.Name:lower():find("[elf]", 1, true) then
+                                        local hum = mob:FindFirstChildOfClass("Humanoid")
+                                        local mobRoot = mob:FindFirstChild("HumanoidRootPart") or mob:FindFirstChild("UpperTorso") or mob:FindFirstChild("Torso")
+                                        if hum and hum.Health > 0 and mobRoot then
+                                            local distance = (root.Position - mobRoot.Position).Magnitude
+                                            if distance < nearest then
+                                                nearest = distance
+                                                target = mob
+                                            end
+                                        end
+                                    end
+                                end
+                            end
+                            if target then
+                                local mobRoot = target:FindFirstChild("HumanoidRootPart") or target:FindFirstChild("UpperTorso") or target:FindFirstChild("Torso")
+                                if root and mobRoot then
+                                    root.CFrame = mobRoot.CFrame * CFrame.new(0, 12, 4)
+                                    if type(BringMob) == "function" then
+                                        pcall(BringMob, target)
+                                    end
+                                    local click = (type(getgenv) == "function" and getgenv().ClickM1) or _G.ClickM1
+                                    if type(click) == "function" then
+                                        pcall(click, target, true)
+                                    end
+                                end
+                            end
+                        end)
+                        task.wait(0.25)
+                    end
+                    autoFarmElfRunning = false
+                end)
+            end
+        end,
+    })
+
     tbl.Christmas:AddSection("Event Guide")
     tbl.Christmas:AddParagraph("Earn Candy", "Deliver presents through chimneys on Christmas Island or defeat event enemies / Krampus.")
     tbl.Christmas:AddParagraph("Tree Decorations", "Break gift boxes and defeat the enemies that appear. Collect 10 Christmas Stockings and 30 Christmas Ornaments, then speak to the Tree Elf to open the Krampus portal.")
