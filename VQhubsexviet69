@@ -1279,7 +1279,6 @@ do
         end,
     })
 
-    require(game.ReplicatedStorage.EventConfig.MagnetEvent26)
     tbl.Main:AddSection("Update 30 / M  Name = "Fast Attack",
         Description = "",
         Default = true,
