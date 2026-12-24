@@ -79,22 +79,19 @@ do
     end
 
     local function wrapTab(tab, name)
-        local group
+        -- Flat tab layout: controls are placed directly in the page list.
+        -- This removes the old nested Groupbox cards and produces compact rows.
         local api = {Raw = tab}
 
         local function target()
-            if not group then
-                group = tab:Groupbox({Name = name})
-            end
-            return group
+            return tab
         end
 
         function api:AddSection(title)
             if type(title) == "table" then
                 title = title.Name or title.Title
             end
-            group = tab:Groupbox({Name = tostring(title or name)})
-            return group
+            return tab:Section({Name = tostring(title or name)})
         end
 
         local function add(method, fix)
@@ -115,8 +112,7 @@ do
 
         api.AddTextBox = function(self, o)
             o = clean(o)
-            local g = target()
-            return withSetDesc(g:Input(o))
+            return withSetDesc(tab:Input(o))
         end
 
         api.AddParagraph = function(self, a, b)
@@ -126,8 +122,7 @@ do
             else
                 o = {Name = a, Content = b}
             end
-            local g = target()
-            local para = g:Paragraph(o)
+            local para = tab:Paragraph(o)
             if type(para) == "table" then
                 para.SetDesc = function(_, text)
                     para:Set(text)
